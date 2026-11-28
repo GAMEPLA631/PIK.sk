@@ -3,12 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GrooveVortex AI Music Studio</title>
+<title>GrooveVortex Music Gift Studio</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <style>
 :root{--bg:#06070c;--s1:#0e111b;--s2:#161b2a;--b:#252c44;--t:#f4f6ff;--m:#8a94b4;--a:#ff3f81;--a2:#7c5cff;--c:#00e5b8;--g:#fbbf24;--e:#ff5470}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font:13.5px/1.45 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--t);height:100vh;display:grid;grid-template-rows:1fr 78px;overflow:hidden}
-.shell{display:grid;grid-template-columns:236px 1fr;min-height:0}
+.shell{display:grid;grid-template-columns:240px 1fr;min-height:0}
 .nav{background:linear-gradient(180deg,#0f1320,#0a0c14);border-right:1px solid var(--b);padding:16px 12px;display:flex;flex-direction:column;gap:6px;overflow:auto}
 .logo{font:800 20px/1 system-ui;padding:4px 10px 12px;background:linear-gradient(90deg,var(--a),var(--a2),var(--c));-webkit-background-clip:text;color:transparent;display:flex;align-items:center;justify-content:space-between}
 .badge{font-size:10px;padding:3px 7px;border-radius:99px;background:#1e1938;color:#c7b8ff;border:1px solid #3c2e78;-webkit-text-fill-color:#c7b8ff}
@@ -19,7 +20,7 @@ body{font:13.5px/1.45 system-ui,-apple-system,sans-serif;background:var(--bg);co
 .dot.ok{background:var(--c);box-shadow:0 0 8px var(--c)}.dot.err{background:var(--e)}.dot.wait{background:var(--g)}
 .main{overflow:auto;padding:20px;background:radial-gradient(circle at 85% -10%,#251436,var(--bg) 52%)}
 .view{display:none;max-width:1220px;margin:auto}.view.on{display:block}
-.studio{display:grid;grid-template-columns:420px 1fr;gap:18px;align-items:start}
+.studio{display:grid;grid-template-columns:430px 1fr;gap:18px;align-items:start}
 .card{background:rgba(14,17,27,.92);border:1px solid var(--b);border-radius:15px;padding:16px;backdrop-filter:blur(10px)}
 .tabs{display:flex;background:var(--bg);border:1px solid var(--b);border-radius:10px;padding:3px;gap:4px;margin-bottom:10px}
 .tabs button{flex:1;border:0;background:0;color:var(--m);padding:8px;border-radius:8px;font:600 12px/1 system-ui;cursor:pointer}
@@ -27,13 +28,11 @@ body{font:13.5px/1.45 system-ui,-apple-system,sans-serif;background:var(--bg);co
 label{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--m);margin:9px 0 4px}
 textarea,input,select{width:100%;background:var(--bg);color:var(--t);border:1px solid var(--b);border-radius:10px;padding:8px 10px;font:inherit;outline:0}
 textarea:focus,input:focus,select:focus{border-color:var(--a2)}
-textarea{resize:vertical;min-height:76px}
+textarea{resize:vertical;min-height:74px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .chip{background:var(--s2);border:1px solid var(--b);color:var(--m);padding:4px 8px;border-radius:99px;font-size:11px;cursor:pointer}
 .chip:hover,.chip.on{border-color:var(--a);color:var(--t)}
-.sw{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t);margin-top:10px;cursor:pointer}
-.sw input{width:auto;accent-color:var(--a)}
 .cta{width:100%;margin-top:12px;border:0;border-radius:11px;padding:12px;font:700 13.5px/1 system-ui;color:#fff;background:linear-gradient(90deg,var(--a),var(--a2));cursor:pointer;box-shadow:0 6px 20px rgba(255,63,129,.22)}
 .cta:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .sec{background:var(--s2);border:1px solid var(--b);color:var(--t);border-radius:9px;padding:7px 11px;font:600 12px/1 system-ui;cursor:pointer}
@@ -53,8 +52,6 @@ textarea{resize:vertical;min-height:76px}
 .ibtn{background:var(--s2);border:1px solid var(--b);color:var(--m);border-radius:8px;padding:6px 9px;font-size:11.5px;cursor:pointer;text-decoration:none}
 .ibtn:hover,.ibtn.on{color:var(--t);border-color:var(--a)}
 .grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
-.mcard{background:var(--s1);border:1px solid var(--b);border-radius:13px;padding:14px;display:grid;gap:8px}
-.mcard.sel{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
 .tier{background:linear-gradient(180deg,#15192a,#0e111b);border:1px solid var(--b);border-radius:15px;padding:18px;display:grid;gap:10px}
 .tier.pop{border-color:var(--a);box-shadow:0 0 24px rgba(255,63,129,.15)}
 .price{font:800 26px/1 system-ui;color:#fff}.price small{font-size:12px;color:var(--m);font-weight:500}
@@ -74,6 +71,9 @@ canvas{width:92px;height:32px;background:var(--bg);border:1px solid var(--b);bor
 .mbox{background:var(--s1);border:1px solid var(--b);border-radius:16px;max-width:440px;width:100%;padding:20px;display:grid;gap:12px}
 .gwbtn{padding:10px;border-radius:10px;border:1px solid var(--b);background:var(--s2);color:var(--t);cursor:pointer;font:600 12.5px/1 system-ui;text-align:left;display:flex;justify-content:space-between}
 .gwbtn.on{border-color:var(--c);background:#12252a}
+.prog{height:7px;background:var(--bg);border:1px solid var(--b);border-radius:99px;overflow:hidden;margin-top:8px;display:none}
+.prog div{height:100%;width:0;background:linear-gradient(90deg,var(--c),var(--a));transition:.15s}
+.codepill{background:#12252a;border:1px solid var(--c);color:var(--c);padding:3px 9px;border-radius:99px;font:700 12px/1 monospace}
 @media(max-width:940px){body{height:auto;overflow:auto;grid-template-rows:1fr auto}.shell{grid-template-columns:1fr}.nav{flex-direction:row;flex-wrap:wrap;align-items:center}.planbox{margin:0 0 0 auto}.studio{grid-template-columns:1fr}.player{grid-template-columns:1fr;padding:12px;gap:8px}.pvol{justify-content:space-between}}
 </style>
 </head>
@@ -81,14 +81,15 @@ canvas{width:92px;height:32px;background:var(--bg);border:1px solid var(--b);bor
 <div class="shell">
   <aside class="nav">
     <div class="logo">GrooveVortex <span class="badge" id="planBadge">FREE</span></div>
-    <button class="nbtn on" data-v="create">🎵 Štúdio / Tvorba</button>
-    <button class="nbtn" data-v="models">🧬 Knižnica modelov (HF)</button>
-    <button class="nbtn" data-v="library">📚 Moje skladby</button>
+    <button class="nbtn on" data-v="create">🎁 Obdarovanie / Žiadosť</button>
+    <button class="nbtn" data-v="admin">👑 Admin účet (MP3)</button>
+    <button class="nbtn" data-v="library">📚 Moje skladby (DB)</button>
     <button class="nbtn" data-v="pricing">💎 Tarify &amp; Predplatné</button>
     <div class="planbox">
-      <div><span id="dot" class="dot wait"></span><b id="statusTxt">Synchronizujem HF...</b></div>
+      <div><span id="dot" class="dot wait"></span><b id="statusTxt">Pripájam Cloud MQTT...</b></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span>Môj kód:</span><span class="codepill" id="myCodePill">GV-0000</span></div>
       <div style="display:flex;justify-content:space-between"><span>Kredity:</span><b id="credTxt" style="color:var(--c)">60</b></div>
-      <div id="subEndTxt" style="color:var(--m);font-size:11px">Free plán · 1 model zdarma</div>
+      <div id="subEndTxt" style="color:var(--m);font-size:11px">Free plán · MP3 do 6 MB</div>
       <div id="dbExpTxt" style="color:var(--m);font-size:11px">IndexedDB retencia: 7 dní</div>
       <button class="sec" style="padding:6px;font-size:11px" onclick="switchView('pricing')">Navýšiť plán / Kredity</button>
     </div>
@@ -96,48 +97,58 @@ canvas{width:92px;height:32px;background:var(--bg);border:1px solid var(--b);bor
 
   <main class="main">
     <section id="v-create" class="view on">
-      <div id="originWarn" class="alert" style="margin-top:0;margin-bottom:14px"></div>
       <div class="studio">
         <div class="card">
           <div class="tabs" id="modeTabs">
-            <button class="on" data-m="custom">Vocal / Custom (Suno)</button>
-            <button data-m="simple">Simple Mode</button>
-          </div>
-          <label>AI Hudobný model <span id="modelHint" style="color:var(--c)"></span></label>
-          <select id="modelSel"></select>
-
-          <div id="customFields">
-            <label>Názov skladby</label>
-            <input id="title" placeholder="Napr.: Electric Heartbeat">
-            <label>Text piesne pre vokály (Lyrics) <button type="button" id="tplLyrics" class="sec" style="padding:3px 8px;font-size:11px">Vokálna šablóna</button></label>
-            <textarea id="lyrics" placeholder="[Verse 1]&#10;Neon lights reflecting in your eyes...&#10;[Chorus]&#10;Sing it louder through the midnight sky..."></textarea>
-            <div class="chips" id="lrcTags">
-              <span class="chip" data-t="[Intro]">[Intro]</span><span class="chip" data-t="[Verse]">[Verse]</span>
-              <span class="chip" data-t="[Pre-Chorus]">[Pre-Chorus]</span><span class="chip" data-t="[Chorus]">[Chorus]</span>
-              <span class="chip" data-t="[Bridge]">[Bridge]</span><span class="chip" data-t="[Outro]">[Outro]</span>
-            </div>
+            <button class="on" data-m="request">🙏 Požiadať o song</button>
+            <button data-m="gift">🎁 Poslať MP3 kamarátovi</button>
           </div>
 
-          <label id="promptLbl">Štýl hudby &amp; Vokálny charakter</label>
-          <textarea id="prompt" placeholder="Modern pop synthwave, expressive powerful female lead vocal, catchy chorus, lush synths, punchy drums"></textarea>
-          <div class="chips" id="styleChips">
-            <span class="chip">Pop Vocal</span><span class="chip">Synthwave</span><span class="chip">R&amp;B Soul</span>
-            <span class="chip">Rock Anthem</span><span class="chip">Hip-Hop</span><span class="chip">EDM Dance</span><span class="chip">Lo-Fi</span>
-          </div>
           <div class="row">
-            <div><label>Typ vokálu</label><select id="vocal"><option value="expressive powerful female lead vocals, clear singing voice">Výrazný ženský vokál</option><option value="deep charismatic male lead vocals, clear singing voice">Výrazný mužský vokál</option><option value="emotional duet male and female harmony vocals">Duet (Muž + Žena)</option><option value="energetic rap vocal flow with melodic hook">Rap + Melodický hook</option><option value="epic choir vocals with lead singer">Zbor + Sólista</option></select></div>
-            <div><label>Tempo (BPM)</label><input id="bpm" type="number" min="60" max="190" value="122"></div>
+            <div><label>Moje meno / Od koho</label><input id="senderName" placeholder="Napr.: Peter"></div>
+            <div><label>Môj prijímací kód <button type="button" id="saveCodeBtn" class="sec" style="padding:2px 6px;font-size:10px">Uložiť</button></label><input id="myCode" placeholder="GV-1234"></div>
           </div>
-          <label><span>Dĺžka skladby (max 3 minúty)</span><b id="durVal">0:45 (45s)</b></label>
-          <input id="dur" type="range" min="10" max="180" step="5" value="45">
-          <label class="sw"><input id="inst" type="checkbox"> Iba inštrumentál (vypnúť spev)</label>
-          <button id="genBtn" class="cta" disabled>Vytvoriť skladbu (10 kreditov)</button>
+
+          <div id="giftTargetBox" hidden>
+            <label>Kód schránky kamaráta (Príjemca)</label>
+            <input id="targetCode" placeholder="Zadaj kód kamaráta, napr. GV-4821">
+          </div>
+
+          <label>Názov skladby</label>
+          <input id="title" placeholder="Napr.: Pre teba k narodeninám">
+
+          <label id="msgLbl">Venovanie / Text želania</label>
+          <textarea id="lyrics" placeholder="Napíš venovanie kamarátovi alebo akú skladbu chceš dostať od admina..."></textarea>
+
+          <div class="chips" id="styleChips">
+            <span class="chip">Narodeninová</span><span class="chip">Pop Vocal</span><span class="chip">Synthwave</span>
+            <span class="chip">Romantická</span><span class="chip">Hip-Hop</span><span class="chip">Rock</span><span class="chip">Pre kamaráta</span>
+          </div>
+
+          <div id="reqExtras">
+            <div class="row">
+              <div><label>Štýl / Nálada</label><select id="mood"><option>Výrazný vokál · Pop</option><option>Energická · Párty</option><option>Emotívna · Balada</option><option>Rap / Hip-Hop venovanie</option><option>Rocková hymna</option></select></div>
+              <div><label>Želaná dĺžka (max 3 min)</label><input id="dur" type="range" min="15" max="180" step="15" value="120" style="margin-top:8px"></div>
+            </div>
+            <div style="text-align:right;font-size:11px;color:var(--c)" id="durVal">2:00 (120s)</div>
+          </div>
+
+          <div id="giftFileBox" hidden>
+            <label>Nahrať MP3 súbor na darovanie (max 6 MB)</label>
+            <input id="giftFile" type="file" accept=".mp3,audio/mpeg,audio/*">
+          </div>
+
+          <button id="mainActionBtn" class="cta">Požiadať o song cez Cloud (10 kreditov)</button>
+          <div id="sendProg" class="prog"><div></div></div>
           <div id="msg" class="alert"></div>
         </div>
 
         <div class="card">
           <div class="head">
-            <h3>Nedávno vygenerované</h3>
+            <div>
+              <h3>Doručené hudobné darčeky</h3>
+              <small style="color:var(--m)">Skladby prijaté pre kód <b id="inboxLbl" style="color:var(--c)"></b> (uložené v IndexedDB)</small>
+            </div>
             <span id="feedCount" style="font-size:12px;color:var(--m)">0 skladieb</span>
           </div>
           <div id="feed" class="tracks"></div>
@@ -145,15 +156,50 @@ canvas{width:92px;height:32px;background:var(--bg);border:1px solid var(--b);bor
       </div>
     </section>
 
-    <section id="v-models" class="view">
-      <div class="head">
-        <div>
-          <h2>Knižnica hudobných modelov (Hugging Face Sync)</h2>
-          <p style="color:var(--m);font-size:12px">Synchronizované iba hudobné Spaces cez verejný Hugging Face Hub + priame CORS overenie. V bezplatnom pláne je odomknutý 1 model, ostatné sú platené.</p>
-        </div>
-        <button id="syncBtn" class="sec" type="button">🔄 Zosynchronizovať HF modely</button>
+    <section id="v-admin" class="view">
+      <div class="card" id="adminLockBox" style="max-width:440px;margin:20px auto">
+        <h3>👑 Prihlásenie do Admin účtu</h3>
+        <p style="font-size:12px;color:var(--m);margin:8px 0">Admin účet vidí všetky žiadosti o skladby z Cloud databázy (<code>wss://broker.hivemq.com:8884/mqtt</code>) a môže žiadateľom nahrať a odoslať MP3 súbor. (Predvolený demo PIN: <code>admin2026</code>)</p>
+        <label>Admin PIN</label>
+        <input id="adminPin" type="password" placeholder="Zadaj Admin PIN (admin2026)">
+        <button id="adminLoginBtn" class="cta">Odomknúť Admin pult</button>
+        <div id="adminErr" class="alert"></div>
       </div>
-      <div id="modelsGrid" class="grid3"></div>
+
+      <div id="adminPanel" hidden>
+        <div class="head">
+          <div>
+            <h2>👑 Admin účet — Správa žiadostí a odosielanie MP3</h2>
+            <p style="color:var(--m);font-size:12px">Klikni na žiadosť návštevníka, nahraj MP3 súbor a odošli mu hudobný darček priamo do jeho schránky a lokálnej databázy.</p>
+          </div>
+          <button id="adminLogoutBtn" class="sec" type="button">Zamknúť Admin</button>
+        </div>
+
+        <div class="studio">
+          <div class="card">
+            <h3>Odoslať MP3 príjemcovi</h3>
+            <label>Kód príjemcu (Schránka)</label>
+            <input id="admTarget" placeholder="Napr.: GV-4821">
+            <label>Názov skladby</label>
+            <input id="admTitle" placeholder="Názov skladby pre príjemcu">
+            <label>Správa / Venovanie od Admina</label>
+            <textarea id="admNote" placeholder="Nech sa páči, tvoja skladba je pripravená!"></textarea>
+            <label>Vybrať MP3 súbor (max 6 MB)</label>
+            <input id="admFile" type="file" accept=".mp3,audio/mpeg,audio/*">
+            <button id="admSendBtn" class="cta">Odoslať MP3 cez Cloud MQTT</button>
+            <div id="admProg" class="prog"><div></div></div>
+            <div id="admMsg" class="alert"></div>
+          </div>
+
+          <div class="card">
+            <div class="head">
+              <h3>Žiadosti o skladby (Cloud MQTT fronta)</h3>
+              <span id="reqCount" class="tag">0 žiadostí</span>
+            </div>
+            <div id="reqList" class="tracks"></div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section id="v-library" class="view">
@@ -172,7 +218,7 @@ canvas{width:92px;height:32px;background:var(--bg);border:1px solid var(--b);bor
       <div class="head">
         <div>
           <h2>Tarify a Predplatné (ako Suno)</h2>
-          <p style="color:var(--m);font-size:12px">Spravuje kredity, odomykanie platených vokálnych modelov, dátum konca predplatného a retenciu lokálnej IndexedDB databázy.</p>
+          <p style="color:var(--m);font-size:12px">Spravuje kredity na odosielanie žiadostí/darčekov, dátum konca predplatného a dĺžku uloženia MP3 v lokálnej IndexedDB.</p>
         </div>
       </div>
       <div id="tierGrid" class="grid3"></div>
@@ -200,7 +246,7 @@ canvas{width:92px;height:32px;background:var(--bg);border:1px solid var(--b);bor
 <footer class="player">
   <div class="pinfo">
     <div id="pCov" class="cov" style="background:linear-gradient(135deg,#23293f,#161a28)"><span>♪</span></div>
-    <div><b id="pTitle">Žiadna skladba</b><small id="pModel">Vyber model a vytvor hudbu</small></div>
+    <div><b id="pTitle">Žiadna skladba</b><small id="pModel">Prijmi alebo pošli MP3 darček</small></div>
   </div>
   <div class="pctrl">
     <div class="pbtns">
@@ -218,45 +264,33 @@ canvas{width:92px;height:32px;background:var(--bg);border:1px solid var(--b);bor
 <audio id="audio"></audio>
 
 <script>
-const CURATED = [
-  { id: "ACE-Step/Ace-Step-v1.5", base: "https://ace-step-ace-step-v1-5.hf.space", vocal: true, maxSec: 180, desc: "Top Suno-štýl vokály & plné skladby do 3 min" },
-  { id: "ACE-Step/ACE-Step", base: "https://ace-step-ace-step.hf.space", vocal: true, maxSec: 180, desc: "Rýchly vokálny & textový generátor skladieb" },
-  { id: "ASLP-lab/DiffRhythm", base: "https://aslp-lab-diffrhythm.hf.space", vocal: true, maxSec: 180, desc: "Výrazný spev podľa LRC textu a rytmu" },
-  { id: "projectlosangeles/HeartMuLa", base: "https://projectlosangeles-heartmula.hf.space", vocal: true, maxSec: 180, desc: "Vokálne piesne so štruktúrou [Verse]/[Chorus]" },
-  { id: "x1205x62108/yue2-3b", base: "https://x1205x62108-yue2-3b.hf.space", vocal: true, maxSec: 180, desc: "YuE2-3B spevácky model pre kompletné piesne" },
-  { id: "victor/ace-step-jam", base: "https://victor-ace-step-jam.hf.space", vocal: true, maxSec: 180, desc: "Hudobný jam & vokálna produkcia" },
-  { id: "stabilityai/stable-audio-3", base: "https://stabilityai-stable-audio-3.hf.space", vocal: false, maxSec: 45, desc: "Vysokokvalitná produkcia & beaty" },
-  { id: "facebook/MusicGen", base: "https://facebook-musicgen.hf.space", vocal: false, maxSec: 30, desc: "Klasická hudobná syntéza (Meta)" },
-  { id: "multimodalart/MusicGen", base: "https://multimodalart-musicgen.hf.space", vocal: false, maxSec: 30, desc: "Hudobné slučky a melódie" }
-];
+const BROKER = "wss://broker.hivemq.com:8884/mqtt";
+const NS = "gv_music_gift_v1";
+const CHUNK = 45000;
+const MAX_MB = 6;
+const ADMIN_PIN = "admin2026";
 const PLANS = [
-  { id: "free", name: "Basic Free", price: "0 €", credits: 60, days: 0, retention: 7, freeOnly: true, desc: "60 kreditov · iba 1 model zdarma · dáta v IndexedDB 7 dní" },
-  { id: "pro", name: "Pro Studio", price: "10 €", credits: 2500, days: 30, retention: 30, pop: true, desc: "2 500 kreditov / 30 dní · všetky vokálne modely · IndexedDB 30 dní" },
-  { id: "premier", name: "Premier Max", price: "28 €", credits: 10000, days: 30, retention: 90, desc: "10 000 kreditov / 30 dní · priorita & všetky modely · IndexedDB 90 dní" }
+  { id: "free", name: "Basic Free", price: "0 €", credits: 60, days: 0, retention: 7, desc: "60 kreditov · obdarovanie kamarátov · dáta v IndexedDB 7 dní" },
+  { id: "pro", name: "Pro Studio", price: "10 €", credits: 2500, days: 30, retention: 30, pop: true, desc: "2 500 kreditov / 30 dní · prioritné žiadosti · IndexedDB 30 dní" },
+  { id: "premier", name: "Premier Max", price: "28 €", credits: 10000, days: 30, retention: 90, desc: "10 000 kreditov / 30 dní · VIP darčeky · IndexedDB 90 dní" }
 ];
-const NO_EP_MSG = "Momentálne nie je dostupný žiadny bezplatný verejný AI hudobný endpoint s anonymným prístupom a podporou CORS.";
 const GRADS = ["linear-gradient(135deg,#ff3f81,#7c5cff)", "linear-gradient(135deg,#00e5b8,#3a86ff)", "linear-gradient(135deg,#f72585,#3a0ca3)", "linear-gradient(135deg,#ff9f1c,#e71d36)"];
 const $ = id => document.getElementById(id);
 const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const fmtD = ms => ms ? new Date(ms).toLocaleString("sk-SK", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Bez expirácie";
-let catalog = [], tracks = [], acc = { key: "acc", plan: "free", credits: 60, subEndsAt: null, retention: 7 }, activeId = null, favOnly = false, pendingPlan = null, db, aCtx, analyser, srcNode;
+const cleanCode = s => (s || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 18);
 
-if (location.protocol === "file:") {
-  const w = $("originWarn");
-  w.className = "alert show";
-  w.innerHTML = "<b>Pozor (file:// detegované):</b> Súbor je otvorený priamo z disku (<code>Origin: null</code>). Verejné Hugging Face Gradio Spaces majú z bezpečnostných dôvodov zablokovaný <code>null</code> origin. Pre funkčné CORS pripojenie otvor tento súbor cez <code>http://localhost</code> (napr. <code>python -m http.server 8000</code> alebo VS Code Live Server) alebo ho nahraj ako Hugging Face Static Space.";
-}
+let client = null, mode = "request", tracks = [], requests = new Map(), incoming = new Map();
+let acc = { key: "acc", plan: "free", credits: 60, subEndsAt: null, retention: 7, myCode: "GV-" + Math.floor(1000 + Math.random() * 9000), name: "Hosť" };
+let activeId = null, favOnly = false, pendingPlan = null, adminUnlocked = false, selectedReqId = null, db, aCtx, analyser, srcNode;
 
 const setStatus = (c, t) => { $("dot").className = "dot " + c; $("statusTxt").textContent = t; };
-const showMsg = (t, info = false) => { const m = $("msg"); m.textContent = t || ""; m.className = "alert" + (t ? " show" : "") + (info ? " info" : ""); };
-async function cFetch(url, opts = {}, ms = 15000) {
-  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
-  try { return await fetch(url, { ...opts, mode: "cors", credentials: "omit", signal: ac.signal }); }
-  finally { clearTimeout(t); }
-}
+const showAlert = (elId, text, info = false) => { const m = $(elId); m.textContent = text || ""; m.className = "alert" + (text ? " show" : "") + (info ? " info" : ""); };
+const setProg = (elId, pct) => { const p = $(elId); p.style.display = pct > 0 && pct <= 100 ? "block" : "none"; p.firstElementChild.style.width = `${pct}%`; };
+
 const openDB = () => new Promise(res => {
   try {
-    const r = indexedDB.open("gv_studio_v2", 1);
+    const r = indexedDB.open("gv_gift_db", 1);
     r.onupgradeneeded = () => { r.result.createObjectStore("tracks", { keyPath: "id" }); r.result.createObjectStore("meta", { keyPath: "key" }); };
     r.onsuccess = () => res(db = r.result);
     r.onerror = () => res(null);
@@ -267,217 +301,215 @@ const dbOp = (store, type, fn) => new Promise(res => {
   const q = fn(db.transaction(store, type).objectStore(store));
   q.onsuccess = () => res(q.result); q.onerror = () => res(null);
 });
-function pickEndpoint(info) {
-  const bad = /clear|interrupt|stop|reset|toggle|load|sample|example|false|upload/i, good = /predict|generate|infer|compose|music|audio|submit|text2music/i;
-  return Object.entries(info?.named_endpoints || {})
-    .filter(([k, ep]) => !bad.test(k) && (ep.returns || []).some(r => /audio|file/i.test(r.component || r.python_type?.type || "")) && (ep.parameters || []).some(p => /str/i.test(p.python_type?.type || "")))
-    .sort((a, b) => (good.test(b[0]) - good.test(a[0])) || a[1].parameters.length - b[1].parameters.length)[0] || null;
+const saveAcc = () => dbOp("meta", "readwrite", s => s.put(acc));
+
+function bufToB64(u8) {
+  let bin = "";
+  for (let i = 0; i < u8.length; i += 4096) bin += String.fromCharCode(...u8.subarray(i, i + 4096));
+  return btoa(bin);
 }
-async function testSpace(s) {
-  for (const [infoPath, callPrefix] of [["/gradio_api/info", "/gradio_api/call"], ["/info", "/call"]]) {
-    try {
-      const r = await cFetch(s.base + infoPath, {}, 15000);
-      if (r.status === 404) continue;
-      if (!r.ok) return { ...s, ok: false, reason: `HTTP ${r.status}` };
-      const ep = pickEndpoint(await r.json());
-      if (!ep) return { ...s, ok: false, reason: "Bez audio API" };
-      const pre = await cFetch(`${s.base}${callPrefix}${ep[0]}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"data":null}' }, 12000);
-      if ([401, 403, 404].includes(pre.status) || pre.status >= 500) return { ...s, ok: false, reason: `POST HTTP ${pre.status}` };
-      return { ...s, ok: true, callPrefix, epName: ep[0], schema: ep[1], reason: `CORS OK (${ep[0]})` };
-    } catch (e) {
-      return { ...s, ok: false, reason: e.name === "AbortError" ? "Timeout 15s" : (location.protocol === "file:" ? "CORS blokuje file:// (Origin: null)" : "CORS blokovaný serverom") };
-    }
-  }
-  return { ...s, ok: false, reason: "Gradio API nenájdené (404)" };
-}
-async function mapPool(arr, limit, fn) {
-  const out = new Array(arr.length); let i = 0;
-  await Promise.all(Array.from({ length: Math.min(limit, arr.length) }, async () => {
-    while (i < arr.length) { const idx = i++; out[idx] = await fn(arr[idx]); }
-  }));
+function b64ToBuf(b64) {
+  const bin = atob(b64), out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
 }
-async function syncHFModels() {
-  setStatus("wait", "Synchronizujem HF hudobné modely...");
-  $("genBtn").disabled = true;
-  let merged = CURATED.map(x => ({ ...x }));
-  try {
-    const r = await cFetch("https://huggingface.co/api/spaces?search=music&sort=likes&direction=-1&limit=35&full=true", {}, 10000);
-    if (r.ok) {
-      const list = await r.json();
-      const isMusic = s => s.sdk === "gradio" && s.runtime?.stage === "RUNNING" && /music|song|vocal|rhythm|ace-step|yue|musicgen|audio/i.test(`${s.id} ${(s.tags || []).join(" ")}`) && !/tts|speech|whisper|asr|demucs|separat|stem|video|image/i.test(s.id);
-      for (const s of list.filter(isMusic)) {
-        if (merged.some(m => m.id.toLowerCase() === s.id.toLowerCase())) continue;
-        const sub = s.subdomain || s.id.toLowerCase().replace(/[^a-z0-9]/g, "-");
-        const vocal = /vocal|lyric|song|ace-step|yue|rhythm|heart/i.test(`${s.id} ${(s.tags || []).join(" ")}`);
-        merged.push({ id: s.id, base: `https://${sub}.hf.space`, vocal, maxSec: vocal ? 180 : 30, desc: "Synchronizované z Hugging Face Hub" });
-      }
-    }
-  } catch {}
-  const tested = await mapPool(merged.slice(0, 16), 4, testSpace);
-  const okList = tested.filter(m => m.ok);
-  const freeTarget = okList.find(m => m.vocal)?.id || okList[0]?.id || CURATED[0].id;
-  catalog = tested.map(m => ({ ...m, free: m.id === freeTarget }));
-  renderModels();
-  if (!okList.length) { setStatus("err", "Žiadny dostupný endpoint"); showMsg(NO_EP_MSG); return; }
-  setStatus("ok", `Online (${okList.length} hudobných modelov)`);
-  showMsg("");
-  $("genBtn").disabled = false;
-}
-const isUnlocked = m => m.free || acc.plan !== "free";
-function renderModels() {
-  const prev = $("modelSel").value, okModels = catalog.filter(m => m.ok);
-  $("modelSel").innerHTML = okModels.map(m => `<option value="${m.id}">${m.vocal ? "🎤 " : "🎹 "}${m.id}${m.free ? " (ZDARMA)" : (isUnlocked(m) ? "" : " 🔒 [PRO]")}</option>`).join("") || `<option value="">Žiadny dostupný model</option>`;
-  if (okModels.some(m => m.id === prev)) $("modelSel").value = prev;
-  else { const f = okModels.find(isUnlocked) || okModels[0]; if (f) $("modelSel").value = f.id; }
-  updateModelHint();
-  $("modelsGrid").innerHTML = catalog.map(m => {
-    const sel = $("modelSel").value === m.id, unl = isUnlocked(m);
-    return `<div class="mcard ${sel ? "sel" : ""}">
-      <div style="display:flex;justify-content:space-between;gap:6px;align-items:start"><b>${m.id}</b><span class="tag ${m.free ? "" : "pro"}">${m.free ? "FREE" : "PLATENÝ"}</span></div>
-      <div style="font-size:12px;color:var(--m)">${m.desc || "Verejný Hugging Face Space"}</div>
-      <div class="tags">
-        <span class="tag ${m.vocal ? "voc" : ""}">${m.vocal ? "🎤 Výrazné vokály" : "🎹 Inštrumentál"}</span>
-        <span class="tag">Max ${m.maxSec === 180 ? "3 min" : m.maxSec + "s"}</span>
-        <span class="tag ${m.ok ? "" : "fail"}">${m.reason}</span>
-      </div>
-      ${m.ok ? (unl ? `<button class="sec" onclick="chooseModel('${m.id}')">${sel ? "✓ Vybraný v štúdiu" : "Vybrať model"}</button>` : `<button class="sec" style="border-color:var(--g);color:var(--g)" onclick="switchView('pricing')">🔒 Odomknúť v Pro / Premier</button>`) : ""}
-    </div>`;
-  }).join("");
-}
-window.chooseModel = id => { $("modelSel").value = id; updateModelHint(); renderModels(); switchView("create"); };
-function updateModelHint() {
-  const m = catalog.find(x => x.id === $("modelSel").value);
-  $("modelHint").textContent = m ? `${m.vocal ? "Vokály OK" : "Inštrumentál"} · max ${m.maxSec}s · ${isUnlocked(m) ? "Odomknutý" : "Vyžaduje Pro"}` : "";
-}
-function buildArgs(schema, promptText, dur, lyrics, title, bpm, inst) {
-  return (schema.parameters || []).map(p => {
-    const key = `${p.parameter_name || ""} ${p.label || ""}`.toLowerCase(), comp = (p.component || "").toLowerCase();
-    let val = p.parameter_has_default ? p.parameter_default : null;
-    if (/audio|file|upload|image|video/.test(comp)) return null;
-    if (/instrumental/.test(key) && typeof val === "boolean") return inst;
-    if (/lyric|lrc/.test(key)) return inst ? "" : (lyrics || val || "");
-    if (/title/.test(key) && /text/.test(comp || "text")) return title || val || "GrooveVortex Song";
-    if (/prompt|text|caption|describe|input|tag|style/.test(key) && /text/.test(comp || "text")) return promptText;
-    if (/duration|length|sec/.test(key) && typeof (val ?? 0) === "number") return Math.max(5, Math.min(dur, Math.min(180, p.maximum || 180)));
-    if (/\bbpm\b|tempo/.test(key) && typeof (val ?? 0) === "number") return bpm;
-    if (/random/.test(key) && typeof val === "boolean") return true;
-    return val;
+
+function connectMQTT() {
+  if (!window.mqtt) { setStatus("err", "Chýba MQTT knižnica"); return; }
+  setStatus("wait", "Pripájam wss://broker.hivemq.com...");
+  if (client) try { client.end(true); } catch {}
+  client = mqtt.connect(BROKER, { clientId: "gv_" + Math.random().toString(16).slice(2, 10), clean: true, reconnectPeriod: 3000 });
+  client.on("connect", () => {
+    setStatus("ok", "Cloud MQTT Online");
+    client.subscribe(`${NS}/inbox/${acc.myCode}/#`, { qos: 1 });
+    client.subscribe(`${NS}/req/#`, { qos: 1 });
   });
-}
-function findAudio(node, base, filePrefix) {
-  const urls = [];
-  const walk = v => {
-    if (!v) return;
-    if (Array.isArray(v)) return v.forEach(walk);
-    if (typeof v === "object") {
-      if (v.url || v.path) urls.push(v.url || `${base}${filePrefix}${encodeURIComponent(v.path).replace(/%2F/g, "/")}`);
-      Object.values(v).forEach(walk);
-    } else if (typeof v === "string" && /^https?:\/\/.*\.(wav|mp3|flac|ogg|m4a)/i.test(v)) urls.push(v);
-  };
-  walk(node);
-  return urls.find(u => /\.(wav|mp3|flac|ogg|m4a|aac)/i.test(u)) || urls.find(u => !/\.(mp4|png|jpg|webp)/i.test(u)) || null;
-}
-async function callSpace(space, args) {
-  const callUrl = `${space.base}${space.callPrefix}${space.epName}`;
-  const filePrefix = space.callPrefix === "/gradio_api/call" ? "/gradio_api/file=" : "/file=";
-  const post = await cFetch(callUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: args }) }, 15000);
-  if (!post.ok) throw new Error(`HTTP ${post.status}`);
-  const { event_id } = await post.json();
-  if (!event_id) throw new Error("Chýba event_id");
-  const sse = await cFetch(`${callUrl}/${event_id}`, {}, 240000);
-  if (!sse.ok || !sse.body) throw new Error(`Stream HTTP ${sse.status}`);
-  const reader = sse.body.getReader(), dec = new TextDecoder();
-  let buf = "", ev = "";
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buf += dec.decode(value, { stream: true });
-    const lines = buf.split(/\r?\n/); buf = lines.pop();
-    for (const line of lines) {
-      if (line.startsWith("event:")) ev = line.slice(6).trim();
-      else if (line.startsWith("data:")) {
-        const raw = line.slice(5).trim();
-        if (ev === "generating") showMsg(`Generujem skladbu cez ${space.id}...`, true);
-        if (ev === "error") throw new Error(raw && raw !== "null" ? raw : "ZeroGPU limit alebo chyba modelu");
-        if (ev === "complete") {
-          const url = findAudio(JSON.parse(raw), space.base, filePrefix);
-          if (!url) throw new Error("Model nevrátil audio súbor");
-          const ar = await cFetch(url, {}, 90000);
-          if (!ar.ok) throw new Error(`Audio HTTP ${ar.status}`);
-          return await ar.blob();
-        }
-      }
+  client.on("reconnect", () => setStatus("wait", "Obnovujem Cloud spojenie..."));
+  client.on("error", () => setStatus("err", "Chyba Cloud MQTT"));
+  client.on("message", async (topic, payload) => {
+    const raw = payload.toString();
+    if (topic.startsWith(`${NS}/req/`)) {
+      const reqId = topic.slice(`${NS}/req/`.length);
+      if (!raw) requests.delete(reqId);
+      else try { requests.set(reqId, JSON.parse(raw)); } catch {}
+      renderRequests();
+      return;
     }
-  }
-  throw new Error("Spojenie ukončené bez audia");
-}
-async function generate() {
-  const chosen = catalog.find(m => m.id === $("modelSel").value);
-  if (!chosen || !chosen.ok) return showMsg(NO_EP_MSG);
-  if (!isUnlocked(chosen)) { showMsg("Tento model je platený. Vyber bezplatný model alebo aktivuj Pro plán."); return switchView("pricing"); }
-  const cost = +$("dur").value > 60 ? 20 : 10;
-  if (acc.credits < cost) { showMsg(`Nedostatok kreditov (${acc.credits}/${cost}). Aktivuj vyšší balík.`); return switchView("pricing"); }
-
-  const pRaw = $("prompt").value.trim() || "Modern melodic pop anthem", bpm = +$("bpm").value || 122;
-  const dur = Math.min(180, +$("dur").value || 45), inst = $("inst").checked, lyrics = $("lyrics").value.trim();
-  const title = $("title").value.trim() || pRaw.split(/[,.]/)[0].slice(0, 32) || "GrooveVortex Song";
-  const vocTag = inst ? "instrumental only, no vocals" : $("vocal").value;
-  const fullPrompt = `${pRaw}, ${vocTag}, ${bpm} BPM`;
-  const pool = [chosen, ...catalog.filter(m => m.ok && m.id !== chosen.id && isUnlocked(m))];
-
-  $("genBtn").disabled = true;
-  for (const space of pool) {
-    try {
-      setStatus("wait", `Generujem (${space.id})...`);
-      showMsg(`Pripájam na ${space.id}...`, true);
-      const args = buildArgs(space.schema, fullPrompt, Math.min(dur, space.maxSec), lyrics, title, bpm, inst);
-      const blob = await callSpace(space, args);
-      acc.credits = Math.max(0, acc.credits - cost);
-      await saveAcc();
-      const now = Date.now(), exp = now + acc.retention * 86400000;
-      const item = { id: now, title, prompt: pRaw, style: `${bpm} BPM`, lyrics, bpm, dur: Math.min(dur, space.maxSec), model: space.id, vocal: !inst && space.vocal, fav: false, grad: GRADS[tracks.length % GRADS.length], expiresAt: exp, blob, url: URL.createObjectURL(blob) };
+    const prefix = `${NS}/inbox/${acc.myCode}/`;
+    if (!topic.startsWith(prefix) || !raw) return;
+    const parts = topic.slice(prefix.length).split("/");
+    const giftId = parts[0];
+    if (tracks.some(t => t.giftId === giftId)) return;
+    if (!incoming.has(giftId)) incoming.set(giftId, { meta: null, chunks: new Map(), topics: [] });
+    const g = incoming.get(giftId);
+    g.topics.push(topic);
+    if (parts[1] === "meta") {
+      try { g.meta = JSON.parse(raw); } catch {}
+    } else if (parts[1] === "c") {
+      g.chunks.set(+parts[2], raw);
+    }
+    if (g.meta && g.chunks.size === g.meta.total) {
+      const bufs = [];
+      for (let i = 0; i < g.meta.total; i++) {
+        if (!g.chunks.has(i)) return;
+        bufs.push(b64ToBuf(g.chunks.get(i)));
+      }
+      const totalLen = bufs.reduce((a, b) => a + b.length, 0);
+      const merged = new Uint8Array(totalLen);
+      let off = 0;
+      for (const b of bufs) { merged.set(b, off); off += b.length; }
+      const blob = new Blob([merged], { type: g.meta.mime || "audio/mpeg" });
+      const now = Date.now();
+      const item = {
+        id: now, giftId, title: g.meta.title || "Hudobný darček", from: g.meta.from || "Admin",
+        prompt: g.meta.dedication || "Darovaná MP3 skladba", style: `Od: ${g.meta.from || "Admin"}`,
+        dur: 0, fav: false, grad: GRADS[tracks.length % GRADS.length],
+        expiresAt: now + acc.retention * 86400000, blob, url: URL.createObjectURL(blob)
+      };
       tracks.unshift(item);
       await dbOp("tracks", "readwrite", s => s.put({ ...item, url: "" }));
-      renderTracks(); playTrack(item.id);
-      setStatus("ok", `Hotovo (${space.id})`); showMsg(""); $("genBtn").disabled = false;
-      return;
-    } catch (e) {
-      space.ok = false; space.reason = e.message;
-      showMsg(`${space.id}: ${e.message} — skúšam záložný model...`, true);
+      g.topics.forEach(t => client.publish(t, "", { qos: 1, retain: true }));
+      incoming.delete(giftId);
+      renderTracks();
+      showAlert("msg", `Dostal si novú skladbu „${item.title}“ od ${item.from}! Uložená do lokálnej DB.`, true);
+      if (!activeId) playTrack(item.id);
     }
-  }
-  renderModels(); setStatus("err", "Žiadny dostupný endpoint"); showMsg(NO_EP_MSG);
+  });
 }
+
+function pubAsync(topic, data, opts = { qos: 1, retain: true }) {
+  return new Promise((res, rej) => {
+    if (!client || !client.connected) return rej(new Error("Nie si pripojený na Cloud MQTT"));
+    client.publish(topic, data, opts, err => err ? rej(err) : res());
+  });
+}
+
+async function sendMP3Gift({ targetCode, title, from, dedication, file, progId, msgId, btnId, reqIdToClear }) {
+  targetCode = cleanCode(targetCode);
+  if (!targetCode) return showAlert(msgId, "Zadaj platný kód schránky príjemcu!");
+  if (!file) return showAlert(msgId, "Vyber MP3 súbor na odoslanie!");
+  if (file.size > MAX_MB * 1024 * 1024) return showAlert(msgId, `Súbor je príliš veľký (${(file.size / 1048576).toFixed(1)} MB). Max je ${MAX_MB} MB.`);
+  if (!client?.connected) return showAlert(msgId, "Cloud MQTT broker nie je pripojený.");
+
+  $(btnId).disabled = true;
+  try {
+    showAlert(msgId, "Pripravujem MP3 súbor na prenos...", true);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const total = Math.max(1, Math.ceil(bytes.length / CHUNK));
+    const giftId = "g_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+    const baseTopic = `${NS}/inbox/${targetCode}/${giftId}`;
+    await pubAsync(`${baseTopic}/meta`, JSON.stringify({
+      giftId, title: title || file.name.replace(/\.mp3$/i, ""), from: from || "Kamarát",
+      dedication: dedication || "Hudobný darček pre teba", mime: file.type || "audio/mpeg", total, size: bytes.length, ts: Date.now()
+    }));
+    for (let i = 0; i < total; i++) {
+      const slice = bytes.subarray(i * CHUNK, (i + 1) * CHUNK);
+      await pubAsync(`${baseTopic}/c/${i}`, bufToB64(slice));
+      setProg(progId, Math.round(((i + 1) / total) * 100));
+    }
+    if (reqIdToClear) await pubAsync(`${NS}/req/${reqIdToClear}`, "");
+    const now = Date.now();
+    const sentCopy = {
+      id: now, giftId: "sent_" + giftId, title: `${title || file.name} (Odoslané -> ${targetCode})`,
+      prompt: dedication || "Odoslaný darček", style: `Pre: ${targetCode}`, dur: 0, fav: false,
+      grad: GRADS[tracks.length % GRADS.length], expiresAt: now + acc.retention * 86400000,
+      blob: file, url: URL.createObjectURL(file)
+    };
+    tracks.unshift(sentCopy);
+    await dbOp("tracks", "readwrite", s => s.put({ ...sentCopy, url: "" }));
+    renderTracks();
+    showAlert(msgId, `MP3 „${sentCopy.title}“ úspešne odoslané cez Cloud MQTT do schránky ${targetCode}!`, true);
+  } catch (e) {
+    showAlert(msgId, "Chyba pri odosielaní: " + e.message);
+  } finally {
+    setProg(progId, 0);
+    $(btnId).disabled = false;
+  }
+}
+
+async function handleMainAction() {
+  acc.name = $("senderName").value.trim() || "Hosť";
+  await saveAcc();
+  if (mode === "gift") {
+    if (acc.credits < 5) { showAlert("msg", "Nedostatok kreditov (min. 5). Navýš plán v Tarifoch."); return switchView("pricing"); }
+    await sendMP3Gift({
+      targetCode: $("targetCode").value, title: $("title").value.trim(), from: acc.name,
+      dedication: $("lyrics").value.trim(), file: $("giftFile").files[0],
+      progId: "sendProg", msgId: "msg", btnId: "mainActionBtn"
+    });
+    if ($("msg").classList.contains("info")) { acc.credits -= 5; await saveAcc(); renderPricing(); }
+    return;
+  }
+  if (acc.credits < 10) { showAlert("msg", "Nedostatok kreditov (min. 10). Aktivuj Pro plán."); return switchView("pricing"); }
+  const title = $("title").value.trim();
+  const text = $("lyrics").value.trim();
+  if (!title && !text) return showAlert("msg", "Zadaj názov alebo venovanie / text žiadanej skladby.");
+  const reqId = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+  try {
+    await pubAsync(`${NS}/req/${reqId}`, JSON.stringify({
+      reqId, from: acc.name, targetCode: acc.myCode, title: title || "Hudobné želanie",
+      text: text || "Prekvapenie", mood: $("mood").value, dur: +$("dur").value, ts: Date.now()
+    }));
+    acc.credits -= 10; await saveAcc(); renderPricing();
+    showAlert("msg", `Žiadosť odoslaná Adminovi do Cloud fronty! Keď ju Admin splní, MP3 príde do tvojej schránky ${acc.myCode}.`, true);
+  } catch (e) { showAlert("msg", e.message); }
+}
+
+function renderRequests() {
+  const arr = [...requests.values()].sort((a, b) => b.ts - a.ts);
+  $("reqCount").textContent = `${arr.length} žiadostí`;
+  $("reqList").innerHTML = arr.length ? arr.map(r => `
+    <div class="tr">
+      <div class="cov" style="background:${GRADS[0]}" onclick="pickReq('${r.reqId}')"><span>🎵</span></div>
+      <div class="tmeta">
+        <h4>${r.title} <small style="color:var(--c)">(${r.targetCode})</small></h4>
+        <p>${r.text}</p>
+        <div class="tags"><span class="tag voc">Od: ${r.from}</span><span class="tag">${r.mood}</span><span class="tag">${fmtT(r.dur || 120)}</span><span class="tag">${fmtD(r.ts)}</span></div>
+      </div>
+      <div class="acts">
+        <button class="ibtn on" onclick="pickReq('${r.reqId}')">Poslať MP3</button>
+        <button class="ibtn" onclick="delReq('${r.reqId}')">✕</button>
+      </div>
+    </div>`).join("") : `<div style="color:var(--m);text-align:center;padding:24px 0">Momentálne nie sú v Cloud fronte žiadne čakajúce žiadosti.</div>`;
+}
+window.pickReq = id => {
+  const r = requests.get(id); if (!r) return;
+  selectedReqId = id;
+  $("admTarget").value = r.targetCode; $("admTitle").value = r.title;
+  $("admNote").value = `Splnené želanie pre ${r.from}: ${r.text}`;
+  showAlert("admMsg", `Vybraná žiadosť od ${r.from} (${r.targetCode}). Nahraj MP3 a odošli.`, true);
+};
+window.delReq = id => pubAsync(`${NS}/req/${id}`, "").catch(() => {});
+
 function renderTracks() {
   const card = t => {
-    const ext = (t.blob?.type.split("/")[1] || "wav").replace("mpeg", "mp3");
     const daysLeft = Math.max(0, Math.ceil((t.expiresAt - Date.now()) / 86400000));
     return `<div class="tr ${t.id === activeId ? "act" : ""}">
       <div class="cov" style="background:${t.grad}" onclick="playTrack(${t.id})"><span>${t.id === activeId && !$("audio").paused ? "⏸" : "▶"}</span></div>
       <div class="tmeta">
         <h4>${t.title}</h4><p>${t.prompt}</p>
-        <div class="tags"><span class="tag">${t.model}</span>${t.vocal ? `<span class="tag voc">🎤 Vokály</span>` : ""}<span class="tag">${fmtT(t.dur)}</span><span class="tag">DB zmaže za ${daysLeft}d (${fmtD(t.expiresAt)})</span></div>
+        <div class="tags"><span class="tag voc">${t.style}</span><span class="tag">${((t.blob?.size || 0) / 1048576).toFixed(2)} MB</span><span class="tag">DB zmaže za ${daysLeft}d (${fmtD(t.expiresAt)})</span></div>
       </div>
       <div class="acts">
         <button class="ibtn ${t.fav ? "on" : ""}" onclick="toggleFav(${t.id})">★</button>
-        <button class="ibtn" onclick="remixTrack(${t.id})">Remix</button>
-        <a class="ibtn" href="${t.url}" download="${t.title.replace(/\W+/g, "_")}.${ext}">⬇</a>
+        <a class="ibtn" href="${t.url}" download="${t.title.replace(/\W+/g, "_")}.mp3">⬇ Stiahnuť MP3</a>
         <button class="ibtn" onclick="delTrack(${t.id})">✕</button>
       </div>
     </div>`;
   };
   $("feedCount").textContent = `${tracks.length} skladieb`;
-  $("feed").innerHTML = tracks.length ? tracks.slice(0, 10).map(card).join("") : `<div style="color:var(--m);padding:24px 0;text-align:center">Zadaj text piesne &amp; štýl a vytvor prvú vokálnu skladbu.</div>`;
+  $("feed").innerHTML = tracks.length ? tracks.slice(0, 10).map(card).join("") : `<div style="color:var(--m);padding:24px 0;text-align:center">Zatiaľ nemáš žiadne doručené MP3 darčeky. Požiadaj o skladbu alebo zdieľaj svoj kód <b style="color:var(--c)">${acc.myCode}</b> s kamarátom.</div>`;
   const q = $("search").value.toLowerCase();
-  const lib = tracks.filter(t => (!favOnly || t.fav) && `${t.title} ${t.prompt} ${t.model}`.toLowerCase().includes(q));
+  const lib = tracks.filter(t => (!favOnly || t.fav) && `${t.title} ${t.prompt} ${t.style}`.toLowerCase().includes(q));
   $("libFeed").innerHTML = lib.length ? lib.map(card).join("") : `<div style="color:var(--m);padding:20px;text-align:center">Žiadne skladby v lokálnej IndexedDB.</div>`;
   $("libRetInfo").textContent = `Aktuálna retencia v IndexedDB: ${acc.retention} dní · Expirované skladby sa mažú automaticky`;
 }
 function renderPricing() {
   $("planBadge").textContent = acc.plan.toUpperCase();
   $("credTxt").textContent = acc.credits;
-  $("subEndTxt").textContent = acc.plan === "free" ? "Free plán · 1 model zdarma" : `${acc.plan.toUpperCase()} končí: ${fmtD(acc.subEndsAt)}`;
+  $("myCodePill").textContent = acc.myCode;
+  $("inboxLbl").textContent = acc.myCode;
+  $("subEndTxt").textContent = acc.plan === "free" ? "Free plán · MP3 do 6 MB" : `${acc.plan.toUpperCase()} končí: ${fmtD(acc.subEndsAt)}`;
   $("dbExpTxt").textContent = `IndexedDB retencia: ${acc.retention} dní`;
   $("tierGrid").innerHTML = PLANS.map(p => {
     const act = acc.plan === p.id;
@@ -487,7 +519,7 @@ function renderPricing() {
       <p style="font-size:12px;color:var(--m)">${p.desc}</p>
       <div style="font-size:12px;display:grid;gap:4px">
         <div>✓ Kredity: <b>${p.credits}</b></div>
-        <div>✓ Modely: <b>${p.freeOnly ? "Iba 1 model zdarma" : "Všetky vokálne & music modely"}</b></div>
+        <div>✓ Obdarovanie kamarátov MP3: <b>Áno</b></div>
         <div>✓ Koniec tarify: <b>${p.days ? "30 dní od aktivácie" : "Bez expirácie"}</b></div>
         <div>✓ Mazanie z IndexedDB: <b>Po ${p.retention} dňoch</b></div>
       </div>
@@ -506,11 +538,10 @@ window.openPay = id => {
 };
 window.closePay = () => $("payModal").classList.remove("on");
 async function applyPlan(p) {
-  acc = { key: "acc", plan: p.id, credits: p.id === "free" ? 60 : p.credits, subEndsAt: p.days ? Date.now() + p.days * 86400000 : null, retention: p.retention };
-  await saveAcc(); renderPricing(); renderModels(); closePay();
-  showMsg(`Plán ${p.name} aktivovaný! Kredity: ${acc.credits}, platnosť do: ${fmtD(acc.subEndsAt)}`, true);
+  acc = { ...acc, plan: p.id, credits: p.id === "free" ? 60 : p.credits, subEndsAt: p.days ? Date.now() + p.days * 86400000 : null, retention: p.retention };
+  await saveAcc(); renderPricing(); closePay();
+  showAlert("msg", `Plán ${p.name} aktivovaný! Kredity: ${acc.credits}, platnosť do: ${fmtD(acc.subEndsAt)}`, true);
 }
-const saveAcc = () => dbOp("meta", "readwrite", s => s.put(acc));
 
 function drawViz() {
   if (!analyser) return;
@@ -529,8 +560,8 @@ window.playTrack = id => {
   const a = $("audio");
   if (activeId === id) { a.paused ? a.play() : a.pause(); renderTracks(); return; }
   activeId = id; a.src = t.url;
-  $("pTitle").textContent = t.title; $("pModel").textContent = `${t.model} · ${t.style}`;
-  $("pCov").style.background = t.grad; $("pDl").href = t.url; $("pDl").download = `${t.title}.wav`; $("pDl").hidden = false;
+  $("pTitle").textContent = t.title; $("pModel").textContent = t.style;
+  $("pCov").style.background = t.grad; $("pDl").href = t.url; $("pDl").download = `${t.title}.mp3`; $("pDl").hidden = false;
   if (!aCtx) {
     aCtx = new (window.AudioContext || window.webkitAudioContext)();
     analyser = aCtx.createAnalyser(); analyser.fftSize = 128;
@@ -541,34 +572,47 @@ window.playTrack = id => {
 };
 window.toggleFav = async id => { const t = tracks.find(x => x.id === id); if (t) { t.fav = !t.fav; await dbOp("tracks", "readwrite", s => s.put({ ...t, url: "" })); renderTracks(); } };
 window.delTrack = async id => { const i = tracks.findIndex(x => x.id === id); if (i > -1) { URL.revokeObjectURL(tracks[i].url); tracks.splice(i, 1); await dbOp("tracks", "readwrite", s => s.delete(id)); renderTracks(); } };
-window.remixTrack = id => {
-  const t = tracks.find(x => x.id === id); if (!t) return;
-  $("title").value = t.title + " (Remix)"; $("prompt").value = t.prompt; $("lyrics").value = t.lyrics || "";
-  $("bpm").value = t.bpm || 122; $("dur").value = t.dur || 45; $("durVal").textContent = `${fmtT($("dur").value)} (${$("dur").value}s)`;
-  switchView("create");
-};
 window.switchView = v => {
   document.querySelectorAll(".nbtn").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
 };
 document.querySelectorAll(".nbtn").forEach(b => b.onclick = () => switchView(b.dataset.v));
+
 $("modeTabs").onclick = e => {
   const m = e.target.dataset.m; if (!m) return;
+  mode = m;
   [...$("modeTabs").children].forEach(b => b.classList.toggle("on", b.dataset.m === m));
-  $("customFields").hidden = m === "simple";
+  $("giftTargetBox").hidden = m === "request";
+  $("giftFileBox").hidden = m === "request";
+  $("reqExtras").hidden = m === "gift";
+  $("mainActionBtn").textContent = m === "gift" ? "Poslať MP3 darček kamarátovi (5 kreditov)" : "Požiadať o song cez Cloud (10 kreditov)";
 };
 $("styleChips").onclick = e => {
   const c = e.target.closest(".chip"); if (!c) return;
   c.classList.toggle("on");
-  const cur = $("prompt").value.trim();
-  if (!cur.toLowerCase().includes(c.textContent.toLowerCase())) $("prompt").value = cur ? `${cur}, ${c.textContent}` : c.textContent;
+  const cur = $("lyrics").value.trim();
+  if (!cur.toLowerCase().includes(c.textContent.toLowerCase())) $("lyrics").value = cur ? `${cur} (${c.textContent})` : `${c.textContent}: `;
 };
-$("lrcTags").onclick = e => { if (e.target.dataset.t) $("lyrics").value += `${$("lyrics").value ? "\n" : ""}${e.target.dataset.t}\n`; };
-$("tplLyrics").onclick = () => { $("lyrics").value = "[Verse 1]\nCity lights are calling out my name\nStanding in the neon pouring rain\n[Chorus]\nWe are rising higher than the sound\nNothing left to hold us on the ground\n[Bridge]\nFeel the vocal echo in the night\n[Outro]\nFade into the morning light"; };
-$("dur").oninput = () => { const v = +$("dur").value; $("durVal").textContent = `${fmtT(v)} (${v}s)`; $("genBtn").textContent = `Vytvoriť skladbu (${v > 60 ? 20 : 10} kreditov)`; };
-$("modelSel").onchange = () => { updateModelHint(); renderModels(); };
-$("genBtn").onclick = generate;
-$("syncBtn").onclick = syncHFModels;
+$("dur").oninput = () => { const v = +$("dur").value; $("durVal").textContent = `${fmtT(v)} (${v}s)`; };
+$("saveCodeBtn").onclick = async () => {
+  const c = cleanCode($("myCode").value);
+  if (!c) return showAlert("msg", "Zadaj platný kód (písmená a čísla).");
+  if (client?.connected) client.unsubscribe(`${NS}/inbox/${acc.myCode}/#`);
+  acc.myCode = c; $("myCode").value = c; await saveAcc(); renderPricing(); renderTracks();
+  if (client?.connected) client.subscribe(`${NS}/inbox/${acc.myCode}/#`, { qos: 1 });
+  showAlert("msg", `Tvoj prijímací kód bol zmenený na ${c}.`, true);
+};
+$("mainActionBtn").onclick = handleMainAction;
+$("adminLoginBtn").onclick = () => {
+  if ($("adminPin").value.trim() !== ADMIN_PIN) return showAlert("adminErr", "Nesprávny Admin PIN (demo PIN: admin2026).");
+  adminUnlocked = true; $("adminLockBox").hidden = true; $("adminPanel").hidden = false; showAlert("adminErr", "");
+};
+$("adminLogoutBtn").onclick = () => { adminUnlocked = false; $("adminLockBox").hidden = false; $("adminPanel").hidden = true; $("adminPin").value = ""; };
+$("admSendBtn").onclick = () => sendMP3Gift({
+  targetCode: $("admTarget").value, title: $("admTitle").value.trim(), from: "Admin účet",
+  dedication: $("admNote").value.trim(), file: $("admFile").files[0],
+  progId: "admProg", msgId: "admMsg", btnId: "admSendBtn", reqIdToClear: selectedReqId
+}).then(() => { selectedReqId = null; });
 $("search").oninput = renderTracks;
 $("favFilter").onclick = () => { favOnly = !favOnly; $("favFilter").classList.toggle("on", favOnly); renderTracks(); };
 $("purgeBtn").onclick = async () => { const now = Date.now(); for (const t of tracks.filter(x => x.expiresAt <= now)) await delTrack(t.id); renderTracks(); };
@@ -590,16 +634,17 @@ au.onended = () => { if (!au.loop) $("nextBtn").click(); };
 (async () => {
   await openDB();
   const savedAcc = await dbOp("meta", "readonly", s => s.get("acc"));
-  if (savedAcc) acc = savedAcc;
-  if (acc.plan !== "free" && acc.subEndsAt && acc.subEndsAt <= Date.now()) acc = { key: "acc", plan: "free", credits: 60, subEndsAt: null, retention: 7 };
+  if (savedAcc) acc = { ...acc, ...savedAcc };
+  if (acc.plan !== "free" && acc.subEndsAt && acc.subEndsAt <= Date.now()) acc = { ...acc, plan: "free", credits: 60, subEndsAt: null, retention: 7 };
   await saveAcc();
+  $("myCode").value = acc.myCode; $("senderName").value = acc.name || "Hosť";
   const all = (await dbOp("tracks", "readonly", s => s.getAll())) || [], now = Date.now();
   for (const t of all) {
     if (t.expiresAt && t.expiresAt <= now) await dbOp("tracks", "readwrite", s => s.delete(t.id));
     else if (t.blob) tracks.push({ ...t, url: URL.createObjectURL(t.blob) });
   }
   tracks.sort((a, b) => b.id - a.id);
-  renderPricing(); renderTracks(); syncHFModels();
+  renderPricing(); renderTracks(); connectMQTT();
 })();
 </script>
 </body>
