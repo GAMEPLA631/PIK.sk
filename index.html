@@ -33,6 +33,8 @@ textarea{resize:vertical;min-height:74px}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .chip{background:var(--s2);border:1px solid var(--b);color:var(--m);padding:4px 8px;border-radius:99px;font-size:11px;cursor:pointer}
 .chip:hover,.chip.on{border-color:var(--a);color:var(--t)}
+.sw{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t);margin-top:8px;cursor:pointer}
+.sw input{width:auto;accent-color:var(--a)}
 .cta{width:100%;margin-top:12px;border:0;border-radius:11px;padding:12px;font:700 13.5px/1 system-ui;color:#fff;background:linear-gradient(90deg,var(--a),var(--a2));cursor:pointer;box-shadow:0 6px 20px rgba(255,63,129,.22)}
 .cta:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .sec{background:var(--s2);border:1px solid var(--b);color:var(--t);border-radius:9px;padding:7px 11px;font:600 12px/1 system-ui;cursor:pointer}
@@ -74,6 +76,7 @@ canvas{width:92px;height:32px;background:var(--bg);border:1px solid var(--b);bor
 .prog{height:7px;background:var(--bg);border:1px solid var(--b);border-radius:99px;overflow:hidden;margin-top:8px;display:none}
 .prog div{height:100%;width:0;background:linear-gradient(90deg,var(--c),var(--a));transition:.15s}
 .codepill{background:#12252a;border:1px solid var(--c);color:var(--c);padding:3px 9px;border-radius:99px;font:700 12px/1 monospace}
+.autolog{background:var(--bg);border:1px solid var(--b);border-radius:9px;padding:8px;font:11px/1.4 monospace;color:var(--m);max-height:96px;overflow:auto;margin-top:8px}
 @media(max-width:940px){body{height:auto;overflow:auto;grid-template-rows:1fr auto}.shell{grid-template-columns:1fr}.nav{flex-direction:row;flex-wrap:wrap;align-items:center}.planbox{margin:0 0 0 auto}.studio{grid-template-columns:1fr}.player{grid-template-columns:1fr;padding:12px;gap:8px}.pvol{justify-content:space-between}}
 </style>
 </head>
@@ -89,6 +92,7 @@ canvas{width:92px;height:32px;background:var(--bg);border:1px solid var(--b);bor
       <div><span id="dot" class="dot wait"></span><b id="statusTxt">Pripájam Cloud MQTT...</b></div>
       <div style="display:flex;justify-content:space-between;align-items:center"><span>Môj kód:</span><span class="codepill" id="myCodePill">GV-0000</span></div>
       <div style="display:flex;justify-content:space-between"><span>Kredity:</span><b id="credTxt" style="color:var(--c)">60</b></div>
+      <div id="resetCountTxt" style="color:var(--c);font-size:11px">Obnova o 00:00 za --:--:--</div>
       <div id="subEndTxt" style="color:var(--m);font-size:11px">Free plán · MP3 do 6 MB</div>
       <div id="dbExpTxt" style="color:var(--m);font-size:11px">IndexedDB retencia: 7 dní</div>
       <button class="sec" style="padding:6px;font-size:11px" onclick="switchView('pricing')">Navýšiť plán / Kredity</button>
@@ -170,25 +174,41 @@ canvas{width:92px;height:32px;background:var(--bg);border:1px solid var(--b);bor
         <div class="head">
           <div>
             <h2>👑 Admin účet — Správa žiadostí a odosielanie MP3</h2>
-            <p style="color:var(--m);font-size:12px">Klikni na žiadosť návštevníka, nahraj MP3 súbor a odošli mu hudobný darček priamo do jeho schránky a lokálnej databázy.</p>
+            <p style="color:var(--m);font-size:12px">Vyber žiadosť manuálne alebo zapni Auto-odosielanie z priečinka v PC (Stiahnuté súbory / tvoj AI priečinok).</p>
           </div>
           <button id="adminLogoutBtn" class="sec" type="button">Zamknúť Admin</button>
         </div>
 
         <div class="studio">
-          <div class="card">
-            <h3>Odoslať MP3 príjemcovi</h3>
-            <label>Kód príjemcu (Schránka)</label>
-            <input id="admTarget" placeholder="Napr.: GV-4821">
-            <label>Názov skladby</label>
-            <input id="admTitle" placeholder="Názov skladby pre príjemcu">
-            <label>Správa / Venovanie od Admina</label>
-            <textarea id="admNote" placeholder="Nech sa páči, tvoja skladba je pripravená!"></textarea>
-            <label>Vybrať MP3 súbor (max 6 MB)</label>
-            <input id="admFile" type="file" accept=".mp3,audio/mpeg,audio/*">
-            <button id="admSendBtn" class="cta">Odoslať MP3 cez Cloud MQTT</button>
-            <div id="admProg" class="prog"><div></div></div>
-            <div id="admMsg" class="alert"></div>
+          <div style="display:grid;gap:14px">
+            <div class="card">
+              <h3>🤖 Auto-odosielač z priečinka v PC</h3>
+              <p style="font-size:11.5px;color:var(--m);margin:6px 0">Vyber priečinok v PC (napr. <b>Stiahnuté súbory</b> alebo vlastný priečinok, kam ukladáš hudby z druhej AI). Keď si preč alebo zapneš PC po vypnutí, systém automaticky spáruje MP3 súbory podľa textu žiadosti (názov, kľúčové slová alebo kód schránky) a odošle ich z čakajúcej Cloud fronty.</p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                <button id="pickDirBtn" class="sec" type="button">📂 Vybrať priečinok v PC (Stiahnuté)</button>
+                <button id="scanNowBtn" class="sec" type="button">⚡ Skontrolovať teraz</button>
+              </div>
+              <input id="dirFallback" type="file" webkitdirectory multiple accept=".mp3,audio/*" hidden>
+              <label class="sw"><input id="autoWatch" type="checkbox" checked> Automaticky skenovať a odosielať každých 5s</label>
+              <label class="sw"><input id="fallbackAny" type="checkbox"> Ak nie je zhoda v názve, použiť najnovšie nepoužité MP3</label>
+              <div id="dirStatus" style="font-size:11.5px;color:var(--c);margin-top:6px">Priečinok: nevybraný</div>
+              <div id="autoLog" class="autolog">Čakám na výber priečinka v PC...</div>
+            </div>
+
+            <div class="card">
+              <h3>Manuálne odoslať MP3 príjemcovi</h3>
+              <label>Kód príjemcu (Schránka)</label>
+              <input id="admTarget" placeholder="Napr.: GV-4821">
+              <label>Názov skladby</label>
+              <input id="admTitle" placeholder="Názov skladby pre príjemcu">
+              <label>Správa / Venovanie od Admina</label>
+              <textarea id="admNote" placeholder="Nech sa páči, tvoja skladba je pripravená!"></textarea>
+              <label>Vybrať MP3 súbor (max 6 MB)</label>
+              <input id="admFile" type="file" accept=".mp3,audio/mpeg,audio/*">
+              <button id="admSendBtn" class="cta">Odoslať MP3 cez Cloud MQTT</button>
+              <div id="admProg" class="prog"><div></div></div>
+              <div id="admMsg" class="alert"></div>
+            </div>
           </div>
 
           <div class="card">
@@ -218,7 +238,7 @@ canvas{width:92px;height:32px;background:var(--bg);border:1px solid var(--b);bor
       <div class="head">
         <div>
           <h2>Tarify a Predplatné (ako Suno)</h2>
-          <p style="color:var(--m);font-size:12px">Spravuje kredity na odosielanie žiadostí/darčekov, dátum konca predplatného a dĺžku uloženia MP3 v lokálnej IndexedDB.</p>
+          <p style="color:var(--m);font-size:12px">Spravuje kredity (s automatickou obnovou každú polnoc 00:00), dátum konca predplatného a dĺžku uloženia MP3 v lokálnej IndexedDB.</p>
         </div>
       </div>
       <div id="tierGrid" class="grid3"></div>
@@ -270,23 +290,27 @@ const CHUNK = 45000;
 const MAX_MB = 6;
 const ADMIN_PIN = "admin2026";
 const PLANS = [
-  { id: "free", name: "Basic Free", price: "0 €", credits: 60, days: 0, retention: 7, desc: "60 kreditov · obdarovanie kamarátov · dáta v IndexedDB 7 dní" },
-  { id: "pro", name: "Pro Studio", price: "10 €", credits: 2500, days: 30, retention: 30, pop: true, desc: "2 500 kreditov / 30 dní · prioritné žiadosti · IndexedDB 30 dní" },
-  { id: "premier", name: "Premier Max", price: "28 €", credits: 10000, days: 30, retention: 90, desc: "10 000 kreditov / 30 dní · VIP darčeky · IndexedDB 90 dní" }
+  { id: "free", name: "Basic Free", price: "0 €", credits: 60, days: 0, retention: 7, desc: "60 kreditov denne (obnova o 00:00) · obdarovanie kamarátov · IndexedDB 7 dní" },
+  { id: "pro", name: "Pro Studio", price: "10 €", credits: 2500, days: 30, retention: 30, pop: true, desc: "2 500 kreditov / 30 dní (denná obnova o 00:00) · IndexedDB 30 dní" },
+  { id: "premier", name: "Premier Max", price: "28 €", credits: 10000, days: 30, retention: 90, desc: "10 000 kreditov / 30 dní (denná obnova o 00:00) · IndexedDB 90 dní" }
 ];
 const GRADS = ["linear-gradient(135deg,#ff3f81,#7c5cff)", "linear-gradient(135deg,#00e5b8,#3a86ff)", "linear-gradient(135deg,#f72585,#3a0ca3)", "linear-gradient(135deg,#ff9f1c,#e71d36)"];
 const $ = id => document.getElementById(id);
 const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const fmtD = ms => ms ? new Date(ms).toLocaleString("sk-SK", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Bez expirácie";
 const cleanCode = s => (s || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 18);
+const todayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const normTxt = s => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
 let client = null, mode = "request", tracks = [], requests = new Map(), incoming = new Map();
-let acc = { key: "acc", plan: "free", credits: 60, subEndsAt: null, retention: 7, myCode: "GV-" + Math.floor(1000 + Math.random() * 9000), name: "Hosť" };
+let acc = { key: "acc", plan: "free", credits: 60, subEndsAt: null, retention: 7, myCode: "GV-" + Math.floor(1000 + Math.random() * 9000), name: "Hosť", lastReset: todayKey() };
 let activeId = null, favOnly = false, pendingPlan = null, adminUnlocked = false, selectedReqId = null, db, aCtx, analyser, srcNode;
+let dirHandle = null, fallbackFiles = [], sentReqs = new Set(), usedFiles = new Set(), isAutoBusy = false;
 
 const setStatus = (c, t) => { $("dot").className = "dot " + c; $("statusTxt").textContent = t; };
 const showAlert = (elId, text, info = false) => { const m = $(elId); m.textContent = text || ""; m.className = "alert" + (text ? " show" : "") + (info ? " info" : ""); };
 const setProg = (elId, pct) => { const p = $(elId); p.style.display = pct > 0 && pct <= 100 ? "block" : "none"; p.firstElementChild.style.width = `${pct}%`; };
+const logAuto = msg => { const el = $("autoLog"); el.innerHTML = `[${new Date().toLocaleTimeString("sk-SK")}] ${msg}<br>` + el.innerHTML.split("<br>").slice(0, 25).join("<br>"); };
 
 const openDB = () => new Promise(res => {
   try {
@@ -303,6 +327,24 @@ const dbOp = (store, type, fn) => new Promise(res => {
 });
 const saveAcc = () => dbOp("meta", "readwrite", s => s.put(acc));
 
+async function checkMidnightReset() {
+  const tk = todayKey();
+  if (acc.plan !== "free" && acc.subEndsAt && acc.subEndsAt <= Date.now()) {
+    acc = { ...acc, plan: "free", credits: 60, subEndsAt: null, retention: 7, lastReset: tk };
+    await saveAcc(); renderPricing();
+  } else if (acc.lastReset !== tk) {
+    const p = PLANS.find(x => x.id === acc.plan) || PLANS[0];
+    acc.credits = acc.plan === "free" ? p.credits : Math.max(acc.credits, p.credits);
+    acc.lastReset = tk;
+    await saveAcc(); renderPricing();
+    showAlert("msg", `Polnoc 00:00: Kredity boli obnovené na ${acc.credits} (${p.name})!`, true);
+  }
+  const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+  const sec = Math.max(0, Math.floor((mid - now) / 1000));
+  const h = String(Math.floor(sec / 3600)).padStart(2, "0"), m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0"), s = String(sec % 60).padStart(2, "0");
+  $("resetCountTxt").textContent = `Obnova o 00:00 za ${h}:${m}:${s}`;
+}
+
 function bufToB64(u8) {
   let bin = "";
   for (let i = 0; i < u8.length; i += 4096) bin += String.fromCharCode(...u8.subarray(i, i + 4096));
@@ -316,7 +358,7 @@ function b64ToBuf(b64) {
 
 function connectMQTT() {
   if (!window.mqtt) { setStatus("err", "Chýba MQTT knižnica"); return; }
-  setStatus("wait", "Pripájam wss://broker.hivemq.com...");
+  setStatus("wait", "Pripájam Cloud MQTT...");
   if (client) try { client.end(true); } catch {}
   client = mqtt.connect(BROKER, { clientId: "gv_" + Math.random().toString(16).slice(2, 10), clean: true, reconnectPeriod: 3000 });
   client.on("connect", () => {
@@ -343,19 +385,15 @@ function connectMQTT() {
     if (!incoming.has(giftId)) incoming.set(giftId, { meta: null, chunks: new Map(), topics: [] });
     const g = incoming.get(giftId);
     g.topics.push(topic);
-    if (parts[1] === "meta") {
-      try { g.meta = JSON.parse(raw); } catch {}
-    } else if (parts[1] === "c") {
-      g.chunks.set(+parts[2], raw);
-    }
+    if (parts[1] === "meta") { try { g.meta = JSON.parse(raw); } catch {} }
+    else if (parts[1] === "c") g.chunks.set(+parts[2], raw);
     if (g.meta && g.chunks.size === g.meta.total) {
       const bufs = [];
       for (let i = 0; i < g.meta.total; i++) {
         if (!g.chunks.has(i)) return;
         bufs.push(b64ToBuf(g.chunks.get(i)));
       }
-      const totalLen = bufs.reduce((a, b) => a + b.length, 0);
-      const merged = new Uint8Array(totalLen);
+      const totalLen = bufs.reduce((a, b) => a + b.length, 0), merged = new Uint8Array(totalLen);
       let off = 0;
       for (const b of bufs) { merged.set(b, off); off += b.length; }
       const blob = new Blob([merged], { type: g.meta.mime || "audio/mpeg" });
@@ -391,7 +429,7 @@ async function sendMP3Gift({ targetCode, title, from, dedication, file, progId, 
   if (file.size > MAX_MB * 1024 * 1024) return showAlert(msgId, `Súbor je príliš veľký (${(file.size / 1048576).toFixed(1)} MB). Max je ${MAX_MB} MB.`);
   if (!client?.connected) return showAlert(msgId, "Cloud MQTT broker nie je pripojený.");
 
-  $(btnId).disabled = true;
+  if (btnId) $(btnId).disabled = true;
   try {
     showAlert(msgId, "Pripravujem MP3 súbor na prenos...", true);
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -405,7 +443,7 @@ async function sendMP3Gift({ targetCode, title, from, dedication, file, progId, 
     for (let i = 0; i < total; i++) {
       const slice = bytes.subarray(i * CHUNK, (i + 1) * CHUNK);
       await pubAsync(`${baseTopic}/c/${i}`, bufToB64(slice));
-      setProg(progId, Math.round(((i + 1) / total) * 100));
+      if (progId) setProg(progId, Math.round(((i + 1) / total) * 100));
     }
     if (reqIdToClear) await pubAsync(`${NS}/req/${reqIdToClear}`, "");
     const now = Date.now();
@@ -419,11 +457,81 @@ async function sendMP3Gift({ targetCode, title, from, dedication, file, progId, 
     await dbOp("tracks", "readwrite", s => s.put({ ...sentCopy, url: "" }));
     renderTracks();
     showAlert(msgId, `MP3 „${sentCopy.title}“ úspešne odoslané cez Cloud MQTT do schránky ${targetCode}!`, true);
+    return true;
   } catch (e) {
     showAlert(msgId, "Chyba pri odosielaní: " + e.message);
+    return false;
   } finally {
-    setProg(progId, 0);
-    $(btnId).disabled = false;
+    if (progId) setProg(progId, 0);
+    if (btnId) $(btnId).disabled = false;
+  }
+}
+
+async function getFolderAudioFiles() {
+  const list = [];
+  if (dirHandle) {
+    const perm = await dirHandle.queryPermission({ mode: "read" });
+    if (perm !== "granted") {
+      if ((await dirHandle.requestPermission({ mode: "read" })) !== "granted") throw new Error("Povolenie pre priečinok zamietnuté");
+    }
+    for await (const entry of dirHandle.values()) {
+      if (entry.kind === "file" && /\.(mp3|wav|m4a|ogg)$/i.test(entry.name)) {
+        const f = await entry.getFile();
+        if (f.size <= MAX_MB * 1024 * 1024) list.push(f);
+      }
+    }
+  } else if (fallbackFiles.length) {
+    for (const f of fallbackFiles) {
+      if (/\.(mp3|wav|m4a|ogg)$/i.test(f.name) && f.size <= MAX_MB * 1024 * 1024) list.push(f);
+    }
+  }
+  return list.sort((a, b) => b.lastModified - a.lastModified);
+}
+
+function matchFileToReq(files, req, allowAny) {
+  const fSig = f => `${f.name}_${f.lastModified}`;
+  const avail = files.filter(f => !usedFiles.has(fSig(f)));
+  if (!avail.length) return null;
+  const reqWords = new Set(normTxt(`${req.title} ${req.text} ${req.mood}`).split(" ").filter(w => w.length >= 3 && !["pre", "ako", "ale", "song", "mp3", "hudba"].includes(w)));
+  const titleN = normTxt(req.title), codeN = normTxt(req.targetCode);
+  let best = null, bestScore = 0;
+  for (const f of avail) {
+    const fn = normTxt(f.name.replace(/\.(mp3|wav|m4a|ogg)$/i, ""));
+    let score = 0;
+    if (codeN && fn.includes(codeN)) score += 200;
+    if (titleN && titleN.length >= 3 && (fn.includes(titleN) || titleN.includes(fn))) score += 100;
+    for (const w of reqWords) if (fn.includes(w)) score += 15;
+    if (score > bestScore) { bestScore = score; best = f; }
+  }
+  if (bestScore >= 15) return best;
+  return allowAny ? avail[0] : null;
+}
+
+async function scanAndDispatch() {
+  if (isAutoBusy || !adminUnlocked || !client?.connected || (!dirHandle && !fallbackFiles.length)) return;
+  const pending = [...requests.values()].filter(r => !sentReqs.has(r.reqId)).sort((a, b) => a.ts - b.ts);
+  if (!pending.length) return;
+  isAutoBusy = true;
+  try {
+    const files = await getFolderAudioFiles();
+    $("dirStatus").textContent = `Priečinok aktívny: ${files.length} MP3 súborov (max ${MAX_MB} MB)`;
+    for (const req of pending) {
+      const f = matchFileToReq(files, req, $("fallbackAny").checked);
+      if (!f) continue;
+      sentReqs.add(req.reqId);
+      usedFiles.add(`${f.name}_${f.lastModified}`);
+      await dbOp("meta", "readwrite", s => s.put({ key: "autoState", sentReqs: [...sentReqs], usedFiles: [...usedFiles] }));
+      logAuto(`Zhoda! Súbor "${f.name}" -> odosielam pre ${req.from} (${req.targetCode})...`);
+      const ok = await sendMP3Gift({
+        targetCode: req.targetCode, title: req.title, from: "Admin PC (Auto)",
+        dedication: `Splnené želanie: ${req.text}`, file: f, progId: "admProg", msgId: "admMsg", reqIdToClear: req.reqId
+      });
+      if (ok) logAuto(`Odoslané: "${f.name}" -> ${req.targetCode}`);
+    }
+  } catch (e) {
+    logAuto(`Chyba priečinka: ${e.message}`);
+  } finally {
+    isAutoBusy = false;
   }
 }
 
@@ -441,8 +549,7 @@ async function handleMainAction() {
     return;
   }
   if (acc.credits < 10) { showAlert("msg", "Nedostatok kreditov (min. 10). Aktivuj Pro plán."); return switchView("pricing"); }
-  const title = $("title").value.trim();
-  const text = $("lyrics").value.trim();
+  const title = $("title").value.trim(), text = $("lyrics").value.trim();
   if (!title && !text) return showAlert("msg", "Zadaj názov alebo venovanie / text žiadanej skladby.");
   const reqId = "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
   try {
@@ -518,7 +625,7 @@ function renderPricing() {
       <div class="price">${p.price} <small>${p.days ? "/ 30 dní" : "navždy"}</small></div>
       <p style="font-size:12px;color:var(--m)">${p.desc}</p>
       <div style="font-size:12px;display:grid;gap:4px">
-        <div>✓ Kredity: <b>${p.credits}</b></div>
+        <div>✓ Kredity: <b>${p.credits}</b> (obnova o 00:00)</div>
         <div>✓ Obdarovanie kamarátov MP3: <b>Áno</b></div>
         <div>✓ Koniec tarify: <b>${p.days ? "30 dní od aktivácie" : "Bez expirácie"}</b></div>
         <div>✓ Mazanie z IndexedDB: <b>Po ${p.retention} dňoch</b></div>
@@ -533,12 +640,12 @@ window.openPay = id => {
   if (pendingPlan.id === "free") return applyPlan(pendingPlan);
   const end = Date.now() + pendingPlan.days * 86400000;
   $("payTitle").textContent = `Platobná brána — ${pendingPlan.name}`;
-  $("paySummary").innerHTML = `<b>Balík:</b> ${pendingPlan.name} (${pendingPlan.price})<br><b>Kredity:</b> +${pendingPlan.credits}<br><b>Koniec predplatného:</b> ${fmtD(end)}<br><b>Retencia IndexedDB:</b> ${pendingPlan.retention} dní`;
+  $("paySummary").innerHTML = `<b>Balík:</b> ${pendingPlan.name} (${pendingPlan.price})<br><b>Kredity:</b> +${pendingPlan.credits} (denná obnova o 00:00)<br><b>Koniec predplatného:</b> ${fmtD(end)}<br><b>Retencia IndexedDB:</b> ${pendingPlan.retention} dní`;
   $("payModal").classList.add("on");
 };
 window.closePay = () => $("payModal").classList.remove("on");
 async function applyPlan(p) {
-  acc = { ...acc, plan: p.id, credits: p.id === "free" ? 60 : p.credits, subEndsAt: p.days ? Date.now() + p.days * 86400000 : null, retention: p.retention };
+  acc = { ...acc, plan: p.id, credits: p.id === "free" ? 60 : p.credits, subEndsAt: p.days ? Date.now() + p.days * 86400000 : null, retention: p.retention, lastReset: todayKey() };
   await saveAcc(); renderPricing(); closePay();
   showAlert("msg", `Plán ${p.name} aktivovaný! Kredity: ${acc.credits}, platnosť do: ${fmtD(acc.subEndsAt)}`, true);
 }
@@ -603,11 +710,34 @@ $("saveCodeBtn").onclick = async () => {
   showAlert("msg", `Tvoj prijímací kód bol zmenený na ${c}.`, true);
 };
 $("mainActionBtn").onclick = handleMainAction;
-$("adminLoginBtn").onclick = () => {
+$("adminLoginBtn").onclick = async () => {
   if ($("adminPin").value.trim() !== ADMIN_PIN) return showAlert("adminErr", "Nesprávny Admin PIN (demo PIN: admin2026).");
   adminUnlocked = true; $("adminLockBox").hidden = true; $("adminPanel").hidden = false; showAlert("adminErr", "");
+  if (dirHandle) { $("dirStatus").textContent = `Obnovujem priečinok: ${dirHandle.name}`; scanAndDispatch(); }
 };
 $("adminLogoutBtn").onclick = () => { adminUnlocked = false; $("adminLockBox").hidden = false; $("adminPanel").hidden = true; $("adminPin").value = ""; };
+$("pickDirBtn").onclick = async () => {
+  if (window.showDirectoryPicker) {
+    try {
+      dirHandle = await window.showDirectoryPicker({ mode: "read" });
+      fallbackFiles = [];
+      await dbOp("meta", "readwrite", s => s.put({ key: "dirHandle", handle: dirHandle }));
+      $("dirStatus").textContent = `Napojený priečinok: ${dirHandle.name}`;
+      logAuto(`Napojený priečinok "${dirHandle.name}". Spúšťam párovanie podľa textu...`);
+      scanAndDispatch();
+      return;
+    } catch (e) { if (e.name === "AbortError") return; }
+  }
+  $("dirFallback").click();
+};
+$("dirFallback").onchange = () => {
+  fallbackFiles = [...$("dirFallback").files];
+  dirHandle = null;
+  $("dirStatus").textContent = `Načítaných ${fallbackFiles.length} súborov z priečinka`;
+  logAuto(`Načítaných ${fallbackFiles.length} súborov (záložný režim prehliadača).`);
+  scanAndDispatch();
+};
+$("scanNowBtn").onclick = scanAndDispatch;
 $("admSendBtn").onclick = () => sendMP3Gift({
   targetCode: $("admTarget").value, title: $("admTitle").value.trim(), from: "Admin účet",
   dedication: $("admNote").value.trim(), file: $("admFile").files[0],
@@ -635,8 +765,15 @@ au.onended = () => { if (!au.loop) $("nextBtn").click(); };
   await openDB();
   const savedAcc = await dbOp("meta", "readonly", s => s.get("acc"));
   if (savedAcc) acc = { ...acc, ...savedAcc };
-  if (acc.plan !== "free" && acc.subEndsAt && acc.subEndsAt <= Date.now()) acc = { ...acc, plan: "free", credits: 60, subEndsAt: null, retention: 7 };
-  await saveAcc();
+  const savedDir = await dbOp("meta", "readonly", s => s.get("dirHandle"));
+  if (savedDir?.handle) dirHandle = savedDir.handle;
+  const autoState = await dbOp("meta", "readonly", s => s.get("autoState"));
+  if (autoState) { sentReqs = new Set(autoState.sentReqs || []); usedFiles = new Set(autoState.usedFiles || []); }
+
+  await checkMidnightReset();
+  setInterval(checkMidnightReset, 1000);
+  setInterval(() => { if ($("autoWatch").checked) scanAndDispatch(); }, 5000);
+
   $("myCode").value = acc.myCode; $("senderName").value = acc.name || "Hosť";
   const all = (await dbOp("tracks", "readonly", s => s.getAll())) || [], now = Date.now();
   for (const t of all) {
